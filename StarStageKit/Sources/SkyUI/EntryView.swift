@@ -12,6 +12,7 @@ public struct EntryView: View {
     @State private var step = HowToStep.lift
     @State private var stepStarted = Date.now
     @State private var entered = false
+    @State private var chose = false
 
     private static let stepLength = 5.5
 
@@ -38,7 +39,7 @@ public struct EntryView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { entered = true }
-        .task(id: step) { await advanceWhenDone() }
+        .task(id: stepStarted) { await advanceWhenDone() }
     }
 
     private var content: some View {
@@ -115,7 +116,7 @@ public struct EntryView: View {
             }
             HStack(spacing: 0) {
                 ForEach(HowToStep.allCases) { item in
-                    Button { show(item) } label: {
+                    Button { choose(item) } label: {
                         Capsule()
                             .fill(.white.opacity(item == step ? 1 : 0.4))
                             .frame(width: item == step ? 20 : 7, height: 7)
@@ -134,7 +135,7 @@ public struct EntryView: View {
         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
             guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
             let next = step.rawValue + (drag.translation.width < 0 ? 1 : -1)
-            if let item = HowToStep(rawValue: next) { show(item) }
+            if let item = HowToStep(rawValue: next) { choose(item) }
         })
     }
 
@@ -149,11 +150,17 @@ public struct EntryView: View {
         step = item
     }
 
+    /// Someone who picks a step gets to stay on it.
+    private func choose(_ item: HowToStep) {
+        chose = true
+        show(item)
+    }
+
     private func advanceWhenDone() async {
         guard !paused else { return }
         try? await Task.sleep(for: .seconds(Self.stepLength))
         guard !Task.isCancelled else { return }
-        show(HowToStep(rawValue: (step.rawValue + 1) % HowToStep.allCases.count)!)
+        show(chose ? step : HowToStep(rawValue: (step.rawValue + 1) % HowToStep.allCases.count)!)
     }
 }
 
