@@ -1,0 +1,106 @@
+import SkyCore
+import SwiftUI
+
+/// Everything with a name, grouped, with where it is now or when it rises.
+struct FindView: View {
+    let sky: Sky
+    let choose: (SkyObject) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @State private var rises: [String: Date] = [:]
+
+    private static let groups: [(String, [SkyObject.Kind])] = [
+        ("Moon and planets", [.moon, .planet]), ("Constellations", [.constellation]),
+        ("Bright stars", [.star]), ("Clusters, clouds and galaxies", [.deepSky]),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(Self.groups, id: \.0) { title, kinds in
+                    let items = matches(kinds)
+                    if !items.isEmpty {
+                        Section(title) { ForEach(items) { row($0) } }
+                    }
+                }
+                if search.isEmpty {
+                    Section("About") {
+                        Text("Everything is worked out on this phone. StarStage has no accounts and collects nothing about you.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        NavigationLink("Star data and licence") { LicenceView() }
+                    }
+                }
+            }
+            .overlay {
+                if Self.groups.allSatisfy({ matches($0.1).isEmpty }) { ContentUnavailableView.search(text: search) }
+            }
+            .searchable(text: $search, prompt: "Planet, star or constellation")
+            .navigationTitle("Find")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            for placed in sky.objects where !placed.isUp && !placed.object.name.isEmpty {
+                rises[placed.id] = Sky.nextRise(of: placed.object, observer: sky.observer, after: sky.date)
+            }
+        }
+    }
+
+    /// Things that are up come first. The Sun is left out: nobody should be guided to stare at it.
+    private func matches(_ kinds: [SkyObject.Kind]) -> [PlacedObject] {
+        let found = sky.objects.filter {
+            kinds.contains($0.object.kind) && !$0.object.name.isEmpty
+                && (search.isEmpty || $0.object.name.localizedStandardContains(search))
+        }
+        return found.filter(\.isUp) + found.filter { !$0.isUp }
+    }
+
+    private func row(_ placed: PlacedObject) -> some View {
+        Button {
+            choose(placed.object)
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(placed.object.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                    Text(status(placed)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if placed.isUp {
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!placed.isUp)
+    }
+
+    private func status(_ placed: PlacedObject) -> String {
+        if placed.isUp {
+            let words = placed.position.words
+            return "Up now, \(words)"
+        }
+        guard let rise = rises[placed.id] else { return "Doesn’t rise here today" }
+        return "Rises at \(rise.formatted(date: .omitted, time: .shortened))"
+    }
+}
+
+private struct LicenceView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Star positions, names and constellation lines come from d3-celestial by Olaf Frohn.")
+                Text(Catalogue.licence).font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+        }
+        .navigationTitle("Star data")
+    }
+}

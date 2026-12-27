@@ -1,0 +1,90 @@
+import CoreLocation
+import XCTest
+
+/// Walks through every screen in the simulator and keeps a picture of each.
+@MainActor
+final class WalkthroughTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app.resetAuthorizationStatus(for: .location)
+        app.resetAuthorizationStatus(for: .camera)
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -33.8599, longitude: 151.2046))
+    }
+
+    func testEveryScreen() {
+        app.launch()
+        XCTAssert(app.buttons["Look up"].waitForExistence(timeout: 10))
+        sleep(3); keep("1 Entry, lift")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Step 2'")).firstMatch.tap()
+        sleep(4); keep("2 Entry, follow")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Step 3'")).firstMatch.tap()
+        sleep(4); keep("3 Entry, align")
+
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: true)
+        XCTAssert(app.buttons["Find"].waitForExistence(timeout: 10))
+        let ready = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: app.buttons["Find"])
+        wait(for: [ready], timeout: 30)
+        sleep(1); keep("4 Sky")
+
+        app.buttons["Find"].tap()
+        XCTAssert(app.navigationBars["Find"].waitForExistence(timeout: 10))
+        sleep(2); keep("5 Find")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Up now' AND isEnabled == true")).firstMatch.tap()
+        XCTAssert(app.buttons["Stop"].waitForExistence(timeout: 10))
+        sleep(1); keep("6 Guide")
+
+        app.buttons["Align"].tap()
+        XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
+        keep("7 Align")
+        app.buttons["Done"].tap()
+        app.buttons["Stop"].tap()
+        XCTAssert(app.buttons["Find"].waitForExistence(timeout: 5))
+        app.buttons["How to use StarStage"].tap()
+        XCTAssert(app.buttons["Look up"].waitForExistence(timeout: 5))
+    }
+
+    func testLocationDenied() {
+        app.launch()
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: false)
+        XCTAssert(app.buttons["Open Settings"].waitForExistence(timeout: 10))
+        keep("8 Location denied")
+    }
+
+    func testLargestText() {
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssert(app.buttons["Look up"].waitForExistence(timeout: 10))
+        sleep(3); keep("9 Entry, largest text")
+        while !app.buttons["Look up"].isHittable { app.swipeUp() }
+        keep("10 Entry, largest text, end")
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: true)
+        XCTAssert(app.buttons["Find"].waitForExistence(timeout: 10))
+        sleep(3); keep("11 Sky, largest text")
+    }
+
+    private func answerAlerts(allow: Bool) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<2 {
+            let alert = springboard.alerts.firstMatch
+            guard alert.waitForExistence(timeout: 6) else { return }
+            let titles = allow ? ["Allow While Using App", "Allow", "OK"] : ["Don’t Allow", "Don't Allow"]
+            for title in titles where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                break
+            }
+            sleep(1)
+        }
+    }
+
+    private func keep(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

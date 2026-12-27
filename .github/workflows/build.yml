@@ -1,0 +1,40 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sky:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: swift test --package-path StarStageKit
+  app:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Walk through the app in the simulator
+        shell: bash   # stops on a failed build even though its output is filtered
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ ' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project StarStage.xcodeproj -scheme StarStage -destination "id=$id" \
+            -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE '^\s+(cd|export|builtin)' 
+      - name: Save the pictures
+        if: always()
+        run: xcrun xcresulttool export attachments --path result.xcresult --output-path pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
