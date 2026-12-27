@@ -38,6 +38,7 @@ struct RootView: View {
             UIApplication.shared.isIdleTimerDisabled = looking
             if looking { open() } else { close() }
         }
+        .onChange(of: model.locationAccess) { startCamera() }
         .onChange(of: scenePhase) { _, phase in
             // Access may have changed in Settings.
             if phase == .active, isLooking { open() }
@@ -46,6 +47,12 @@ struct RootView: View {
 
     private func open() {
         sensors.start(model)
+        startCamera()
+    }
+
+    /// Asks for the camera only once location is settled, so the two questions never stack up.
+    private func startCamera() {
+        guard isLooking, model.locationAccess == .allowed else { return }
         Task { await camera.start(model) }
     }
 

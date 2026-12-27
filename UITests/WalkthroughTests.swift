@@ -84,18 +84,16 @@ final class WalkthroughTests: XCTestCase {
         sleep(3); keep("11 Sky, largest text")
     }
 
+    /// Answers the location question, then the camera question that follows a yes.
     private func answerAlerts(allow: Bool) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for _ in 0..<2 {
-            let alert = springboard.alerts.firstMatch
-            guard alert.waitForExistence(timeout: 6) else { return }
-            let titles = allow ? ["Allow While Using App", "Allow", "OK"] : ["Don’t Allow", "Don't Allow"]
-            for title in titles where alert.buttons[title].exists {
-                alert.buttons[title].tap()
-                break
-            }
-            sleep(1)
+        func answer(_ subject: String, _ button: String) {
+            let alert = springboard.alerts.containing(NSPredicate(format: "label CONTAINS[c] %@", subject)).firstMatch
+            guard alert.waitForExistence(timeout: 20) else { return XCTFail("No question about \(subject)") }
+            alert.buttons[button].tap()
         }
+        answer("location", allow ? "Allow While Using App" : "Don’t Allow")
+        if allow { answer("camera", "Allow") }
     }
 
     private func keep(_ name: String) {

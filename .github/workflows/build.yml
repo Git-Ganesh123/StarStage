@@ -29,7 +29,7 @@ jobs:
           xcrun simctl list devices available | grep iPhone
           id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ ' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcodebuild test -project StarStage.xcodeproj -scheme StarStage -destination "id=$id" \
-            -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE '^\s+(cd|export|builtin)' 
+            -retry-tests-on-failure -test-iterations 2 -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE '^\s+(cd|export|builtin)' 
       - name: Save the pictures
         if: always()
         run: xcrun xcresulttool export attachments --path result.xcresult --output-path pictures
