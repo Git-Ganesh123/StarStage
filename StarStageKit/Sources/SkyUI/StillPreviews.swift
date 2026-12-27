@@ -16,6 +16,7 @@ import SwiftUI
         views.append(("sky-align", phone(sky { $0.isAligning = true })))
         views.append(("sky-no-location", phone(sky { $0.locationAccess = .denied })))
         views.append(("sky-loading", phone(sky { $0.sky = nil })))
+        views.append(("sky-cloudy", phone(sky { $0.clouds = [.init(start: .now, cloud: 90)] })))
         views.append(("icon", AnyView(AppIcon())))
         return views
     }

@@ -25,6 +25,8 @@ public final class SkyModel {
     public internal(set) var yawOffset = 0.0
     public internal(set) var isAligning = false
 
+    var clouds: [Clouds.Hour] = []
+
     let catalogue: Catalogue
 
     public init() {
@@ -36,6 +38,19 @@ public final class SkyModel {
     public func refresh(at date: Date = .now) {
         guard let observer else { return }
         sky = Sky(catalogue: catalogue, observer: observer, date: date)
+    }
+
+    /// Quietly keeps the last forecast when there's no connection: the sky itself doesn't need one.
+    func checkClouds() async {
+        #if DEBUG
+        // Lets the simulator walk-through reach the cloudy screens in any weather.
+        if ProcessInfo.processInfo.arguments.contains("-pretendCloudy") {
+            clouds = [Clouds.Hour(start: .now, cloud: 95), Clouds.Hour(start: .now.addingTimeInterval(10800), cloud: 10)]
+            return
+        }
+        #endif
+        guard let observer, let hours = try? await Clouds().here(observer) else { return }
+        clouds = hours
     }
 
     func camera(size: CGSize) -> Camera? {

@@ -54,6 +54,23 @@ final class WalkthroughTests: XCTestCase {
         keep("8 Location denied")
     }
 
+    func testCloudy() {
+        app.launchArguments.append("-pretendCloudy")
+        app.launch()
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: true)
+        let notice = app.buttons["Cloudy here. Find clear sky"]
+        XCTAssert(notice.waitForExistence(timeout: 30))
+        keep("12 Sky, cloudy")
+        notice.tap()
+        XCTAssert(app.navigationBars["Clear sky near you"].waitForExistence(timeout: 10))
+        // Any answer will do: the forecast is real.
+        let looking = app.staticTexts["Checking the sky around you…"]
+        let answered = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: looking)
+        wait(for: [answered], timeout: 30)
+        keep("13 Clear sky near you")
+    }
+
     func testLargestText() {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()

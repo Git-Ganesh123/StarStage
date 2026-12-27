@@ -26,7 +26,7 @@ struct FindView: View {
                 }
                 if search.isEmpty {
                     Section("About") {
-                        Text("Everything is worked out on this phone. StarStage has no accounts and collects nothing about you.")
+                        Text("The sky is worked out on this phone. Only your rough location is sent, to check for cloud. There are no accounts and no tracking.")
                             .font(.footnote).foregroundStyle(.secondary)
                         NavigationLink("Star data and licence") { LicenceView() }
                     }

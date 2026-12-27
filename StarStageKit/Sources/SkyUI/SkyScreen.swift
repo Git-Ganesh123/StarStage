@@ -9,6 +9,7 @@ public struct SkyScreen<Background: View>: View {
     private let showHelp: () -> Void
 
     @State private var isFinding = false
+    @State private var isFindingClearSky = false
     @State private var dragged = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -51,6 +52,17 @@ public struct SkyScreen<Background: View>: View {
         .sheet(isPresented: $isFinding) {
             if let sky = model.sky { FindView(sky: sky) { model.target = $0 } }
         }
+        .sheet(isPresented: $isFindingClearSky) {
+            if let observer = model.observer {
+                ClearSkyView(observer: observer, clearsHere: Clouds.clears(model.clouds))
+            }
+        }
+        .task(id: model.observer) {
+            while !Task.isCancelled {
+                await model.checkClouds()
+                try? await Task.sleep(for: .seconds(1800))
+            }
+        }
         .task {
             while !Task.isCancelled {
                 model.refresh()
@@ -89,6 +101,12 @@ public struct SkyScreen<Background: View>: View {
         } else if model.cameraAccess == .denied {
             Button(action: openSettings) {
                 Label("Camera is off. Turn it on in Settings.", systemImage: "camera")
+                    .noticeStyle()
+            }
+            .buttonStyle(PressStyle())
+        } else if Clouds.isCloudy(model.clouds) {
+            Button { isFindingClearSky = true } label: {
+                Label("Cloudy here. Find clear sky", systemImage: "cloud")
                     .noticeStyle()
             }
             .buttonStyle(PressStyle())
@@ -191,7 +209,7 @@ public struct SkyScreen<Background: View>: View {
         VStack(spacing: 14) {
             Image(systemName: "location.slash").font(.largeTitle).accessibilityHidden(true)
             Text("StarStage needs your location").font(.title2.weight(.semibold))
-            Text("The sky looks different from every place on Earth. Your location stays on this phone.")
+            Text("The sky looks different from every place on Earth, so the names depend on where you are.")
                 .font(.body).foregroundStyle(.white.opacity(0.85))
             action("Open Settings", icon: "gear", prominent: true, openSettings)
         }

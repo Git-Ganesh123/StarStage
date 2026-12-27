@@ -100,9 +100,13 @@ extension Horizontal {
     /// Plain words, such as "north-east, low down".
     public var words: String {
         if altitude > 75 { return "almost overhead" }
-        let names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
-        let name = names[Int((azimuth / 45).rounded()) % 8]
         let height = altitude < 0 ? "below the horizon" : altitude < 20 ? "low down" : altitude < 50 ? "halfway up" : "high up"
-        return "\(name), \(height)"
+        return "\(compassPoint), \(height)"
+    }
+
+    /// The nearest of the eight compass points, such as "south-west".
+    public var compassPoint: String {
+        let names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+        return names[Int((azimuth / 45).rounded()) % 8]
     }
 }

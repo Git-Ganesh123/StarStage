@@ -61,7 +61,7 @@ private let horizons: [ReferencePosition] = {
     }
 }
 
-@Suite struct Data {
+@Suite struct CatalogueContents {
     @Test("the catalogue is complete and its licence ships with it") func contents() throws {
         let catalogue = try Catalogue.bundled()
         #expect(catalogue.figures.count == 88)
