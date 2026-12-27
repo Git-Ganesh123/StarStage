@@ -42,36 +42,16 @@ public struct EntryView: View {
     }
 
     private var content: some View {
-        GeometryReader { proxy in
-            let page = page(height: proxy.size.height).frame(maxWidth: .infinity)
-            // Scrolls only when large text needs the room.
-            ViewThatFits(in: .vertical) {
-                page.frame(height: proxy.size.height)
-                ScrollView { page }.scrollIndicators(.visible)
+        VStack(spacing: 12) {
+            GeometryReader { proxy in
+                let page = page(height: proxy.size.height).frame(maxWidth: .infinity)
+                // Scrolls only when large text needs the room.
+                ViewThatFits(in: .vertical) {
+                    page.frame(minHeight: proxy.size.height)
+                    ScrollView { page }
+                }
             }
-        }
-        .foregroundStyle(.white)
-    }
-
-    private func page(height: Double) -> some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 6) {
-                Text("StarStage")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text("Point at the sky and see what’s there.")
-                    .font(.body)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .multilineTextAlignment(.center)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .entrance(entered, order: 0)
-
-            Spacer(minLength: 12)
-            demonstration(height: min(360, height * (typeSize.isAccessibilitySize ? 0.3 : 0.42)))
-                .entrance(entered, order: 1)
-            Spacer(minLength: 12)
-
+            // Outside the scrolling part, so it's in reach at every text size.
             Button(action: start) {
                 Text("Look up")
                     .font(.headline)
@@ -81,10 +61,35 @@ public struct EntryView: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityHint("Opens the camera")
+            .padding(.horizontal, 24)
+            .padding(.bottom, 12)
+        }
+        .foregroundStyle(.white)
+    }
+
+    private func page(height: Double) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text("StarStage")
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Point at the sky and see what’s there.")
+                    .font(.body)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .entrance(entered, order: 0)
+
+            Spacer(minLength: 12)
+            demonstration(height: min(360, height * (typeSize.isAccessibilitySize ? 0.35 : 0.46)))
+                .entrance(entered, order: 1)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
         .padding(.top, 20)
-        .padding(.bottom, 12)
     }
 
     private func demonstration(height: Double) -> some View {
@@ -125,7 +130,8 @@ public struct EntryView: View {
             .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: step)
         }
         .contentShape(.rect)
-        .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
+        // Alongside scrolling, which a plain gesture would block.
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
             guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
             let next = step.rawValue + (drag.translation.width < 0 ? 1 : -1)
             if let item = HowToStep(rawValue: next) { show(item) }

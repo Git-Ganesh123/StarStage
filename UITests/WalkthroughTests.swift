@@ -76,8 +76,9 @@ final class WalkthroughTests: XCTestCase {
         app.launch()
         XCTAssert(app.buttons["Look up"].waitForExistence(timeout: 10))
         sleep(3); keep("9 Entry, largest text")
-        while !app.buttons["Look up"].isHittable { app.swipeUp() }
-        keep("10 Entry, largest text, end")
+        XCTAssert(app.buttons["Look up"].isHittable)
+        app.swipeUp()
+        sleep(1); keep("10 Entry, largest text, scrolled")
         app.buttons["Look up"].tap()
         answerAlerts(allow: true)
         XCTAssert(app.buttons["Find"].waitForExistence(timeout: 10))
