@@ -8,6 +8,8 @@ struct SkyOverlay: View {
     let target: SkyObject?
     let isAligning: Bool
     let found: Bool
+    /// The status bar's height. Names stay out of it.
+    var topInset = 0.0
 
     var body: some View {
         Canvas { context, size in
@@ -45,7 +47,7 @@ struct SkyOverlay: View {
             let text = context.resolve(name(of: object))
             let area = text.measure(in: CGSize(width: size.width * 0.6, height: 60))
             let box = CGRect(x: p.x - area.width / 2, y: p.y + radius(of: object) + 5, width: area.width, height: area.height)
-            guard !names.contains(where: { $0.box.intersects(box.insetBy(dx: -4, dy: -2)) }) else { return }
+            guard box.minY >= topInset, !names.contains(where: { $0.box.intersects(box.insetBy(dx: -4, dy: -2)) }) else { return }
             names.append(Name(text: text, box: box))
         }
         // The target goes first, so no other name takes its place.

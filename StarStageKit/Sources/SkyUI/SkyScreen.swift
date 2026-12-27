@@ -34,7 +34,8 @@ public struct SkyScreen<Background: View>: View {
                     background
                     if let camera, let sky = model.sky {
                         SkyOverlay(sky: sky, camera: camera, target: model.target,
-                                   isAligning: model.isAligning, found: reading?.found ?? false)
+                                   isAligning: model.isAligning, found: reading?.found ?? false,
+                                   topInset: proxy.safeAreaInsets.top)
                     }
                 }
                 .contentShape(.rect)
