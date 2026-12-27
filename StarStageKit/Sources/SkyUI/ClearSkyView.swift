@@ -21,7 +21,7 @@ struct ClearSkyView: View {
                         Label("It should clear where you are around \(clearsHere.formatted(date: .omitted, time: .shortened)).",
                               systemImage: "clock")
                     }
-                    Text("Cloud forecast by [Open-Meteo.com](https://open-meteo.com/). It gets only your rough location, to about 11 km.")
+                    Text("Cloud forecast by [Open-Meteo.com](https://open-meteo.com/). It gets only your rough location, to about \(distance(11)).")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .font(.body)
@@ -48,7 +48,7 @@ struct ClearSkyView: View {
             HStack(spacing: 12) { ProgressView(); Text("Checking the sky around you…") }
         case .found(let spot):
             Text("\(distance(spot)) \(direction(spot))").font(.title2.weight(.semibold))
-            Text("About \(spot.cloud)% cloud there within the hour. Forecasts can be wrong, so check the map before you set off.")
+            Text("\(forecast(spot)) Forecasts can be wrong, so check before you set\u{00A0}off.")
             wideButton("Open in Maps", icon: "map") {
                 let place = String(format: "%.2f,%.2f", locale: Locale(identifier: "en_US_POSIX"), spot.latitude, spot.longitude)
                 if let url = URL(string: "https://maps.apple.com/?ll=\(place)&q=Clear%20sky") { openURL(url) }
@@ -73,6 +73,9 @@ struct ClearSkyView: View {
         .buttonStyle(PressStyle())
     }
 
+    private func forecast(_ spot: ClearSpot) -> String {
+        spot.cloud == 0 ? "No cloud expected there within the hour." : "About \(spot.cloud)% cloud expected there within the hour."
+    }
     private func distance(_ spot: ClearSpot) -> String { distance(spot.kilometres) }
     private func distance(_ km: Double) -> String {
         Measurement(value: km, unit: UnitLength.kilometers).formatted(.measurement(width: .abbreviated, usage: .road))

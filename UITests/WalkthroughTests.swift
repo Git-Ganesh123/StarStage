@@ -83,6 +83,19 @@ final class WalkthroughTests: XCTestCase {
         answerAlerts(allow: true)
         XCTAssert(app.buttons["Find"].waitForExistence(timeout: 10))
         sleep(3); keep("11 Sky, largest text")
+        app.buttons["Align"].tap()
+        XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssert(app.buttons["Done"].isHittable)
+        keep("14 Align, largest text")
+    }
+
+    func testLocationDeniedLargestText() {
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: false)
+        XCTAssert(app.buttons["Open Settings"].waitForExistence(timeout: 10))
+        keep("15 Location denied, largest text")
     }
 
     /// Answers the location question, then the camera question that follows a yes.

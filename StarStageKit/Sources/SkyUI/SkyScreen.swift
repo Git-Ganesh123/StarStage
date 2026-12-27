@@ -11,7 +11,7 @@ public struct SkyScreen<Background: View>: View {
     @State private var isFinding = false
     @State private var isFindingClearSky = false
     @State private var dragged = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(model: SkyModel, openSettings: @escaping () -> Void, showHelp: @escaping () -> Void,
                 @ViewBuilder background: () -> Background) {
@@ -40,11 +40,18 @@ public struct SkyScreen<Background: View>: View {
                 .gesture(alignDrag(camera), including: model.isAligning ? .all : .none)
                 .ignoresSafeArea()
 
-                if model.locationAccess == .denied {
-                    locationNeeded
-                } else {
-                    controls(reading: reading, camera: camera)
+                Group {
+                    if model.locationAccess == .denied {
+                        ViewThatFits(in: .vertical) {
+                            locationNeeded
+                            ScrollView { locationNeeded }
+                        }
+                    } else {
+                        controls(reading: reading, camera: camera)
+                    }
                 }
+                // Any larger and the panel would hide the sky it's describing.
+                .dynamicTypeSize(...largestType)
             }
         }
         .foregroundStyle(.white)
@@ -83,6 +90,10 @@ public struct SkyScreen<Background: View>: View {
                         .background(.ultraThinMaterial, in: .circle)
                 }
                 .buttonStyle(PressStyle())
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityShowsLargeContentViewer {
+                    Label("How to use StarStage", systemImage: "questionmark")
+                }
                 .accessibilityLabel("How to use StarStage")
                 Spacer(minLength: 0)
                 notice
@@ -127,7 +138,7 @@ public struct SkyScreen<Background: View>: View {
                         Text(reading.detail)
                             .font(.body).monospacedDigit()
                             .foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(2, reservesSpace: true)
+                            .lineLimit(stacks ? 5 : 2, reservesSpace: !stacks)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.updatesFrequently)
@@ -137,13 +148,13 @@ public struct SkyScreen<Background: View>: View {
                             .font(.title2.weight(.semibold))
                         Text(waitingFor)
                             .font(.body).foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(2, reservesSpace: true)
+                            .lineLimit(stacks ? 5 : 2, reservesSpace: !stacks)
                     }
                 }
                 Spacer(minLength: 0)
                 if reading == nil, !model.motionUnavailable { ProgressView() }
             }
-            HStack(spacing: 10) {
+            buttonLayout {
                 if model.target == nil {
                     action("Find", icon: "magnifyingglass", prominent: true) { isFinding = true }
                 } else {
@@ -169,13 +180,34 @@ public struct SkyScreen<Background: View>: View {
                     .font(.body).foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 10) {
-                nudge("chevron.left", "Move names left", -10, camera)
-                action("Done", icon: "checkmark", prominent: true) { model.isAligning = false }
-                nudge("chevron.right", "Move names right", 10, camera)
+            if stacks {
+                HStack(spacing: 10) {
+                    nudge("chevron.left", "Move names left", -10, camera)
+                    Spacer(minLength: 0)
+                    nudge("chevron.right", "Move names right", 10, camera)
+                }
+                done
+            } else {
+                HStack(spacing: 10) {
+                    nudge("chevron.left", "Move names left", -10, camera)
+                    done
+                    nudge("chevron.right", "Move names right", 10, camera)
+                }
             }
         }
         .panelStyle()
+    }
+
+    private var done: some View {
+        action("Done", icon: "checkmark", prominent: true) { model.isAligning = false }
+    }
+
+    private let largestType = DynamicTypeSize.accessibility3
+
+    /// At the accessibility text sizes two labels no longer fit side by side.
+    private var stacks: Bool { typeSize.isAccessibilitySize }
+    private var buttonLayout: AnyLayout {
+        stacks ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
     private func nudge(_ icon: String, _ label: String, _ points: Double, _ camera: Camera?) -> some View {
@@ -209,7 +241,9 @@ public struct SkyScreen<Background: View>: View {
         VStack(spacing: 14) {
             Image(systemName: "location.slash").font(.largeTitle).accessibilityHidden(true)
             Text("StarStage needs your location").font(.title2.weight(.semibold))
-            Text("The sky looks different from every place on Earth, so the names depend on where you are.")
+                .fixedSize(horizontal: false, vertical: true)
+            Text("The sky looks different from every place on Earth, so the names depend on where you\u{00A0}are.")
+                .fixedSize(horizontal: false, vertical: true)
                 .font(.body).foregroundStyle(.white.opacity(0.85))
             action("Open Settings", icon: "gear", prominent: true, openSettings)
         }
