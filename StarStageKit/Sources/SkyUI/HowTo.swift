@@ -8,14 +8,14 @@ enum HowToStep: Int, CaseIterable, Identifiable {
         switch self {
         case .lift: "Lift your phone to the sky"
         case .follow: "Follow the arrow"
-        case .align: "Slide to line things up"
+        case .align: "Align the names"
         }
     }
     var text: String {
         switch self {
         case .lift: "Names appear over the stars and planets in front of you."
         case .follow: "Choose something to find, then turn until it’s in the circle."
-        case .align: "If the names sit to one side, drag them onto the real Moon or star."
+        case .align: "If they sit to one side, tap Align and drag them onto the real Moon or star."
         }
     }
 }

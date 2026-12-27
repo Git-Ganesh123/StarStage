@@ -21,7 +21,9 @@ public final class SkyModel {
     public var imageShort = 3.0
 
     public internal(set) var sky: Sky?
-    public internal(set) var target: SkyObject?
+    public internal(set) var target: SkyObject? { didSet { if target != oldValue { targetRise = nil; updateTargetRise() } } }
+    /// When a target that has set comes back up.
+    private(set) var targetRise: Date?
     public internal(set) var yawOffset = 0.0
     public internal(set) var isAligning = false
 
@@ -38,6 +40,25 @@ public final class SkyModel {
     public func refresh(at date: Date = .now) {
         guard let observer else { return }
         sky = Sky(catalogue: catalogue, observer: observer, date: date)
+        updateTargetRise()
+    }
+
+    /// Worked out here, once a second at most, because the panel redraws with every movement.
+    private func updateTargetRise() {
+        guard let target, let sky, let placed = sky.object(id: target.id), !placed.isUp else {
+            targetRise = nil
+            return
+        }
+        if let targetRise, targetRise > sky.date { return }
+        targetRise = Sky.nextRise(of: target, observer: sky.observer, after: sky.date)
+    }
+
+    enum Waiting { case location, compass }
+
+    /// What the first reading still needs, once permission is settled.
+    var waiting: Waiting? {
+        guard locationAccess == .allowed, !motionUnavailable else { return nil }
+        return observer == nil ? .location : attitude == nil ? .compass : nil
     }
 
     /// Quietly keeps the last forecast when there's no connection: the sky itself doesn't need one.
@@ -77,7 +98,8 @@ struct Reading: Equatable {
             title = target.name
             let away = angularSeparation(placed.direction, camera.centre)
             if !placed.isUp {
-                detail = "Below the horizon now"
+                let rise = model.targetRise.map { " Rises at \($0.formatted(date: .omitted, time: .shortened))." }
+                detail = "Below the horizon now." + (rise ?? "")
             } else if away < 4 {
                 found = true
                 detail = "You found it. \(target.detail)."

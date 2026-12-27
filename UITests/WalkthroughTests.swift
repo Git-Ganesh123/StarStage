@@ -38,12 +38,43 @@ final class WalkthroughTests: XCTestCase {
 
         app.buttons["Align"].tap()
         XCTAssert(app.buttons["Done"].waitForExistence(timeout: 5))
+        app.buttons["Move names right"].tap()
+        XCTAssert(app.buttons["Reset"].isEnabled)
         keep("7 Align")
+        app.buttons["Reset"].tap()
+        XCTAssertFalse(app.buttons["Reset"].isEnabled)
         app.buttons["Done"].tap()
         app.buttons["Stop"].tap()
         XCTAssert(app.buttons["Find"].waitForExistence(timeout: 5))
         app.buttons["How to use StarStage"].tap()
         XCTAssert(app.buttons["Look up"].waitForExistence(timeout: 5))
+    }
+
+    func testWaitingForLocation() {
+        app.launchArguments.append("-neverLocate")
+        app.launch()
+        app.buttons["Pause animation"].tap()
+        XCTAssert(app.buttons["Play animation"].waitForExistence(timeout: 5))
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: true)
+        XCTAssert(app.staticTexts["Finding where you are…"].waitForExistence(timeout: 10))
+        keep("16 Loading")
+        XCTAssert(app.staticTexts["Still looking. Try moving outside or near a window."].waitForExistence(timeout: 25))
+        keep("17 Loading, no location yet")
+    }
+
+    /// With the camera off, both notices must show, or clear sky can't be reached.
+    func testCloudyWithoutCamera() {
+        app.launchArguments.append("-pretendCloudy")
+        app.launch()
+        app.buttons["Look up"].tap()
+        answerAlerts(allow: true, camera: false)
+        XCTAssert(app.buttons["Camera is off. Turn it on in Settings."].waitForExistence(timeout: 20))
+        let cloudy = app.buttons["Cloudy here. Find clear sky"]
+        XCTAssert(cloudy.waitForExistence(timeout: 20))
+        keep("18 Cloudy, camera off")
+        cloudy.tap()
+        XCTAssert(app.navigationBars["Clear sky near you"].waitForExistence(timeout: 10))
     }
 
     func testLocationDenied() {
@@ -99,7 +130,7 @@ final class WalkthroughTests: XCTestCase {
     }
 
     /// Answers the location question, then the camera question that follows a yes.
-    private func answerAlerts(allow: Bool) {
+    private func answerAlerts(allow: Bool, camera: Bool = true) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         func answer(_ subject: String, _ button: String) {
             let alert = springboard.alerts.containing(NSPredicate(format: "label CONTAINS[c] %@", subject)).firstMatch
@@ -107,7 +138,7 @@ final class WalkthroughTests: XCTestCase {
             alert.buttons[button].tap()
         }
         answer("location", allow ? "Allow While Using App" : "Don’t Allow")
-        if allow { answer("camera", "Allow") }
+        if allow { answer("camera", camera ? "Allow" : "Don’t Allow") }
     }
 
     private func keep(_ name: String) {

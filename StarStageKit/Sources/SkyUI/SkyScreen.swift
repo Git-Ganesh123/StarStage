@@ -11,6 +11,7 @@ public struct SkyScreen<Background: View>: View {
     @State private var isFinding = false
     @State private var isFindingClearSky = false
     @State private var dragged = 0.0
+    @State private var waitedLong = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(model: SkyModel, openSettings: @escaping () -> Void, showHelp: @escaping () -> Void,
@@ -64,6 +65,12 @@ public struct SkyScreen<Background: View>: View {
                 ClearSkyView(observer: observer, clearsHere: Clouds.clears(model.clouds))
             }
         }
+        .task(id: model.waiting) {
+            waitedLong = false
+            guard model.waiting != nil else { return }
+            try? await Task.sleep(for: .seconds(15))
+            if !Task.isCancelled { waitedLong = true }
+        }
         .task(id: model.observer) {
             while !Task.isCancelled {
                 await model.checkClouds()
@@ -96,13 +103,20 @@ public struct SkyScreen<Background: View>: View {
                 }
                 .accessibilityLabel("How to use StarStage")
                 Spacer(minLength: 0)
-                notice
+                VStack(alignment: .trailing, spacing: 8) {
+                    notice
+                    cloudNotice
+                }
             }
             Spacer(minLength: 0)
             if model.isAligning { alignPanel(camera) } else { panel(reading) }
         }
         .padding(16)
         .sensoryFeedback(.success, trigger: reading?.found ?? false) { _, now in now }
+        .onChange(of: reading?.found ?? false) { _, found in
+            guard found, let title = reading?.title else { return }
+            AccessibilityNotification.Announcement("You found \(title)").post()
+        }
     }
 
     @ViewBuilder private var notice: some View {
@@ -115,7 +129,12 @@ public struct SkyScreen<Background: View>: View {
                     .noticeStyle()
             }
             .buttonStyle(PressStyle())
-        } else if Clouds.isCloudy(model.clouds) {
+        }
+    }
+
+    /// Kept apart from the other notices: with the camera off, that one never goes away.
+    @ViewBuilder private var cloudNotice: some View {
+        if Clouds.isCloudy(model.clouds) {
             Button { isFindingClearSky = true } label: {
                 Label("Cloudy here. Find clear sky", systemImage: "cloud")
                     .noticeStyle()
@@ -148,34 +167,56 @@ public struct SkyScreen<Background: View>: View {
                             .font(.title2.weight(.semibold))
                         Text(waitingFor)
                             .font(.body).foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(stacks ? 5 : 2, reservesSpace: !stacks)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
                 if reading == nil, !model.motionUnavailable { ProgressView() }
             }
-            buttonLayout {
-                if model.target == nil {
-                    action("Find", icon: "magnifyingglass", prominent: true) { isFinding = true }
-                } else {
-                    action("Stop", icon: "xmark", prominent: true) { model.target = nil }
-                }
-                action("Align", icon: "arrow.left.and.right", prominent: false) { model.isAligning = true }
+            if reading == nil, model.motionUnavailable {
+                action("Open Settings", icon: "gear", prominent: true, openSettings)
+            } else {
+                panelButtons.disabled(reading == nil)
             }
-            .disabled(reading == nil)
         }
         .panelStyle()
     }
 
+    private var panelButtons: some View {
+        buttonLayout {
+            if model.target == nil {
+                action("Find", icon: "magnifyingglass", prominent: true) { isFinding = true }
+            } else {
+                action("Stop", icon: "xmark", prominent: true) { model.target = nil }
+            }
+            action("Align", icon: "arrow.left.and.right", prominent: false) { model.isAligning = true }
+        }
+    }
+
     private var waitingFor: String {
         if model.motionUnavailable { return "Turn on Motion & Fitness or Compass Calibration in Settings." }
-        return model.observer == nil ? "Finding where you are…" : "Reading the compass…"
+        if model.observer == nil {
+            return waitedLong ? "Still looking. Try moving outside or near a window." : "Finding where you are…"
+        }
+        return waitedLong ? "Still reading the compass. Wave your phone in a figure of eight." : "Reading the compass…"
     }
 
     private func alignPanel(_ camera: Camera?) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Slide the sky").font(.title2.weight(.semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("Align the names").font(.title2.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Button { model.yawOffset = 0 } label: {
+                        Text("Reset").font(.body.weight(.semibold))
+                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            .contentShape(.rect)
+                            .padding(.vertical, -11)   // a full-size target without a taller title row
+                    }
+                    .buttonStyle(PressStyle())
+                    .disabled(model.yawOffset == 0)
+                    .accessibilityHint("Goes back to the compass direction")
+                }
                 Text("Drag left or right until a name sits on the real Moon or star.")
                     .font(.body).foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)

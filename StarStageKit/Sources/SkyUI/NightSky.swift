@@ -5,6 +5,8 @@ struct NightSky: View {
     /// Seconds since the page appeared. Zero movement when `still`.
     let time: Double
     let still: Bool
+    /// Where words sit, in screen coordinates. Stars fade behind them.
+    var words: [CGRect] = []
 
     private struct Star { let angle, radius, size, brightness, speed, phase: Double; let warm: Bool }
 
@@ -45,7 +47,7 @@ struct NightSky: View {
             let twinkle = still ? 1 : 0.78 + 0.22 * sin(time * star.speed + star.phase)
             let haze = 1 - 0.6 * max(0, p.y / size.height - 0.45)
             let color = star.warm ? Palette.amber : Palette.starlight
-            let alpha = star.brightness * twinkle * haze
+            let alpha = star.brightness * twinkle * haze * clearance(p)
             if star.size > 2 {
                 let glow = CGRect(x: p.x - star.size * 3, y: p.y - star.size * 3, width: star.size * 6, height: star.size * 6)
                 context.fill(Path(ellipseIn: glow), with: .radialGradient(
@@ -53,6 +55,13 @@ struct NightSky: View {
             }
             let dot = CGRect(x: p.x - star.size / 2, y: p.y - star.size / 2, width: star.size, height: star.size)
             context.fill(Path(ellipseIn: dot), with: .color(color.opacity(alpha)))
+        }
+    }
+
+    private func clearance(_ p: CGPoint) -> Double {
+        words.reduce(1) { least, box in
+            let away = hypot(max(box.minX - p.x, 0, p.x - box.maxX), max(box.minY - p.y, 0, p.y - box.maxY))
+            return min(least, 0.12 + 0.88 * min(1, away / 20))
         }
     }
 

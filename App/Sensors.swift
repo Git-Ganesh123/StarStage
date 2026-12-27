@@ -36,7 +36,12 @@ final class Sensors: NSObject, @preconcurrency CLLocationManagerDelegate {
             model?.locationAccess = .undecided
         case .authorizedAlways, .authorizedWhenInUse:
             model?.locationAccess = .allowed
+            #if DEBUG
+            // Lets the simulator walk-through see the wait for a location.
+            if !ProcessInfo.processInfo.arguments.contains("-neverLocate") { location.startUpdatingLocation() }
+            #else
             location.startUpdatingLocation()
+            #endif
             location.startUpdatingHeading()
         default:
             model?.locationAccess = .denied

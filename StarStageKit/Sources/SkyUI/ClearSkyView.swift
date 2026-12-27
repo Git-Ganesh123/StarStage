@@ -55,7 +55,7 @@ struct ClearSkyView: View {
             }
         case .nowhere:
             Text("Cloudy all around").font(.title2.weight(.semibold))
-            Text("There’s no clear sky within \(distance(140)). The names on screen still show what’s behind the clouds.")
+            Text("No clear sky found within \(distance(140)). The names on screen still show what’s behind the clouds.")
         case .failed:
             Text("Couldn’t check the clouds").font(.title2.weight(.semibold))
             Text("Check your internet connection, then try again.")

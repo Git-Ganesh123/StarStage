@@ -13,6 +13,9 @@ public struct EntryView: View {
     @State private var stepStarted = Date.now
     @State private var entered = false
     @State private var chose = false
+    @State private var pausedAt: Date?
+    @State private var words: [Int: CGRect] = [:]
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private static let stepLength = 5.5
 
@@ -28,18 +31,19 @@ public struct EntryView: View {
         _entered = State(initialValue: frozenAt != nil)
     }
 
-    private var paused: Bool { frozenAt != nil || reduceMotion || scenePhase == .background }
+    private var paused: Bool { frozenAt != nil || pausedAt != nil || reduceMotion || scenePhase == .background }
 
     public var body: some View {
         ZStack {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: paused)) { timeline in
-                NightSky(time: frozenAt ?? timeline.date.timeIntervalSince(opened), still: reduceMotion)
+                NightSky(time: frozenAt ?? (pausedAt ?? timeline.date).timeIntervalSince(opened),
+                         still: reduceMotion, words: Array(words.values))
             }
             content
         }
         .preferredColorScheme(.dark)
         .onAppear { entered = true }
-        .task(id: stepStarted) { await advanceWhenDone() }
+        .task(id: [stepStarted, pausedAt]) { await advanceWhenDone() }
     }
 
     private var content: some View {
@@ -82,6 +86,7 @@ public struct EntryView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { words[0] = $0 }
             .entrance(entered, order: 0)
 
             Spacer(minLength: 12)
@@ -114,6 +119,7 @@ public struct EntryView: View {
                     .accessibilityHidden(item != step)
                 }
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { words[1] = $0 }
             HStack(spacing: 0) {
                 ForEach(HowToStep.allCases) { item in
                     Button { choose(item) } label: {
@@ -129,6 +135,8 @@ public struct EntryView: View {
                 }
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: step)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { if !reduceMotion { pauseButton } }
         }
         .contentShape(.rect)
         // Alongside scrolling, which a plain gesture would block.
@@ -139,10 +147,32 @@ public struct EntryView: View {
         })
     }
 
+    private var pauseButton: some View {
+        Button(action: togglePause) {
+            Image(systemName: pausedAt == nil ? "pause.fill" : "play.fill")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.75))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityLabel(pausedAt == nil ? "Pause animation" : "Play animation")
+    }
+
+    private func togglePause() {
+        guard let paused = pausedAt else { return pausedAt = .now }
+        // Carry on from the same instant.
+        let gap = Date.now.timeIntervalSince(paused)
+        opened += gap
+        stepStarted += gap
+        pausedAt = nil
+    }
+
     private func progress(at date: Date) -> Double {
         if let frozenAt { return frozenAt / Self.stepLength }
         // Reduce Motion shows the finished picture of each step.
-        return reduceMotion ? 1 : min(1, date.timeIntervalSince(stepStarted) / Self.stepLength)
+        return reduceMotion ? 1 : min(1, (pausedAt ?? date).timeIntervalSince(stepStarted) / Self.stepLength)
     }
 
     private func show(_ item: HowToStep) {
@@ -154,11 +184,14 @@ public struct EntryView: View {
     private func choose(_ item: HowToStep) {
         chose = true
         show(item)
+        // While paused, a step shows its finished picture.
+        if let pausedAt { stepStarted = pausedAt - Self.stepLength }
     }
 
     private func advanceWhenDone() async {
-        guard !paused else { return }
-        try? await Task.sleep(for: .seconds(Self.stepLength))
+        // VoiceOver could still be reading this step's words.
+        guard !paused, !voiceOver else { return }
+        try? await Task.sleep(for: .seconds(Self.stepLength - Date.now.timeIntervalSince(stepStarted)))
         guard !Task.isCancelled else { return }
         show(chose ? step : HowToStep(rawValue: (step.rawValue + 1) % HowToStep.allCases.count)!)
     }
