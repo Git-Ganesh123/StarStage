@@ -106,7 +106,11 @@ final class Sensors: NSObject, @preconcurrency CLLocationManagerDelegate {
 
     #if targetEnvironment(simulator)
     /// The simulator has no compass, so dragging looks around.
-    private var looking = Horizontal(azimuth: 60, altitude: 40)
+    private var looking: Horizontal = {
+        // The App Store pictures choose where to look, as "-look 25,50".
+        let chosen = (UserDefaults.standard.string(forKey: "look") ?? "").split(separator: ",").compactMap { Double($0) }
+        return chosen.count == 2 ? Horizontal(azimuth: chosen[0], altitude: chosen[1]) : Horizontal(azimuth: 60, altitude: 40)
+    }()
     private var lookStart: Horizontal?
 
     func look(by drag: DragGesture.Value, model: SkyModel) {

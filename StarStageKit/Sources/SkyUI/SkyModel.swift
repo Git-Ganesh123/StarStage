@@ -37,8 +37,14 @@ public final class SkyModel {
         }
     }
 
-    public func refresh(at date: Date = .now) {
+    public func refresh(at chosen: Date? = nil) {
         guard let observer else { return }
+        var date = chosen ?? .now
+        #if DEBUG
+        // Lets the App Store pictures show the same evening every time.
+        let fixed = UserDefaults.standard.double(forKey: "skyTime")
+        if chosen == nil, fixed > 0 { date = Date(timeIntervalSince1970: fixed) }
+        #endif
         sky = Sky(catalogue: catalogue, observer: observer, date: date)
         updateTargetRise()
     }

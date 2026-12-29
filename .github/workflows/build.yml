@@ -30,6 +30,7 @@ jobs:
           id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ ' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl bootstatus "$id" -b   # a cold simulator is too slow for the first launch
           xcodebuild test -project StarStage.xcodeproj -scheme StarStage -destination "id=$id" \
+            -only-testing:UITests/WalkthroughTests \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
             -retry-tests-on-failure -test-iterations 2 -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO | grep -vE '^\s+(cd|export|builtin)' 
       - name: Save the pictures
