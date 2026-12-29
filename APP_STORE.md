@@ -36,5 +36,6 @@ No sign-in is needed. Tap Look up and allow location and camera. StarStage works
 ## Still needed before submitting
 
 - A test under a real sky on an iPhone
-- Screenshots from the simulator or a phone
-- An Apple developer account signed in on the Mac, to sign and upload the build
+- Signing and uploading the build from the Mac
+
+The screenshots come from the "App Store pictures" workflow, in the large (1320 × 2868) and medium (1206 × 2622) iPhone sizes.
