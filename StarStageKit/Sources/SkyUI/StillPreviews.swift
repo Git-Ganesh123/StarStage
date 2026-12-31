@@ -46,36 +46,29 @@ import SwiftUI
     }
 }
 
-/// The app icon: the Southern Cross over a dark hill.
+/// The app icon: five stars joined into an S.
 struct AppIcon: View {
     var body: some View {
         Canvas { context, size in
             let s = size.width
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
                 Gradient(colors: [Palette.night, Palette.dusk, Palette.horizon]),
-                startPoint: .zero, endPoint: CGPoint(x: 0, y: s)))
-            let stars: [(Double, Double, Double)] = [
-                (0.46, 0.70, 0.034), (0.54, 0.18, 0.029), (0.29, 0.44, 0.031), (0.71, 0.35, 0.023), (0.63, 0.53, 0.013)]
-            var lines = Path()
-            for (a, b) in [(0, 1), (2, 3)] {
-                lines.move(to: CGPoint(x: stars[a].0 * s, y: stars[a].1 * s))
-                lines.addLine(to: CGPoint(x: stars[b].0 * s, y: stars[b].1 * s))
-            }
-            context.stroke(lines, with: .color(Palette.amber.opacity(0.55)), lineWidth: s * 0.006)
-            for (x, y, r) in stars {
-                let p = CGPoint(x: x * s, y: y * s), glow = r * s * 3.6
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: s * 1.25)))
+            let stars: [(x: Double, y: Double, r: Double)] = [
+                (0.709, 0.2085, 0.0462), (0.313, 0.3185, 0.0567), (0.511, 0.4945, 0.0378),
+                (0.698, 0.6815, 0.0567), (0.291, 0.7915, 0.0462)]
+            var line = Path()
+            line.addLines(stars.map { CGPoint(x: $0.x * s, y: $0.y * s) })
+            context.stroke(line, with: .color(Palette.amber.opacity(0.75)),
+                           style: StrokeStyle(lineWidth: s * 0.018, lineCap: .round, lineJoin: .round))
+            for star in stars {
+                let p = CGPoint(x: star.x * s, y: star.y * s), r = star.r * s, glow = r * 2.6
                 context.fill(Path(ellipseIn: CGRect(x: p.x - glow, y: p.y - glow, width: glow * 2, height: glow * 2)),
-                             with: .radialGradient(Gradient(colors: [Palette.starlight.opacity(0.45), .clear]),
+                             with: .radialGradient(Gradient(colors: [Palette.starlight.opacity(0.4), .clear]),
                                                    center: p, startRadius: 0, endRadius: glow))
-                context.fill(Path(ellipseIn: CGRect(x: p.x - r * s, y: p.y - r * s, width: 2 * r * s, height: 2 * r * s)),
+                context.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
                              with: .color(Palette.starlight))
             }
-            var hill = Path()
-            hill.move(to: CGPoint(x: 0, y: s * 0.90))
-            hill.addQuadCurve(to: CGPoint(x: s, y: s * 0.84), control: CGPoint(x: s * 0.55, y: s * 0.74))
-            hill.addLine(to: CGPoint(x: s, y: s))
-            hill.addLine(to: CGPoint(x: 0, y: s))
-            context.fill(hill, with: .color(Palette.ground))
         }
         .frame(width: 512, height: 512)   // 1024 px at the renderer's 2x scale
     }
