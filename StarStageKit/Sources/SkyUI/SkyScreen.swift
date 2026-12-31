@@ -59,7 +59,7 @@ public struct SkyScreen<Background: View>: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $isFinding) {
-            if let sky = model.sky { FindView(sky: sky) { model.target = $0 } }
+            if let sky = model.sky { FindView(sky: sky, favourites: model.favourites) { model.target = $0 } }
         }
         .sheet(isPresented: $isFindingClearSky) {
             if let observer = model.observer {
@@ -172,6 +172,10 @@ public struct SkyScreen<Background: View>: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if let object = reading?.object {
+                    FavouriteButton(object: object, favourites: model.favourites)
+                        .padding(.trailing, -8)   // the heart lines up with the buttons below, not its tap area
+                }
                 if reading == nil, !model.motionUnavailable { ProgressView() }
             }
             if reading == nil, model.motionUnavailable {

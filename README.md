@@ -1,6 +1,6 @@
 # StarStage
 
-An iPhone app that names the stars and planets you point at, and shows you which way to turn to find others. The sky works offline. When it's cloudy, it looks for clear sky nearby. There are no accounts and no tracking.
+An iPhone app that names the stars and planets you point at, and shows you which way to turn to find others. The sky works offline. When it's cloudy, it looks for clear sky nearby. Favourites sync through the person's own iCloud. There are no accounts and no tracking.
 
 - `App/` – the iPhone app: camera, compass and location
 - `StarStageKit/SkyCore` – star data and sky calculations, tested against NASA JPL Horizons

@@ -20,6 +20,7 @@ Looking for something? Choose it, and an arrow shows you which way to turn until
 - See through cloud: names come from where you are and the time, so they show in any weather.
 - Find clear sky: when it's cloudy, see the nearest place that should be clear, or when it should clear where you are.
 - Line it up: if the compass is a little off, drag the names onto the real Moon or a star.
+- Keep favourites: tap the heart on any star, planet or constellation. They follow you to a new iPhone through your own iCloud.
 - No accounts, no ads, no tracking.
 
 The sky works without a connection. The cloud forecast needs one.
@@ -27,7 +28,7 @@ The sky works without a connection. The cloud forecast needs one.
 ## App Privacy answers
 
 - Data collected: **Coarse Location**, for **App Functionality**, **not linked** to the user, **not used for tracking**. Rounded coordinates go to Open-Meteo for the cloud forecast.
-- Nothing else is collected.
+- Nothing else is collected. Favourites stay on the phone and in the person's own iCloud, where the developer can't see them.
 
 ## Notes for the reviewer
 

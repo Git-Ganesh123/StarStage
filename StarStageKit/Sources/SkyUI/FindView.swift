@@ -4,6 +4,7 @@ import SwiftUI
 /// Everything with a name, grouped, with where it is now or when it rises.
 struct FindView: View {
     let sky: Sky
+    let favourites: Favourites
     let choose: (SkyObject) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -18,6 +19,10 @@ struct FindView: View {
     var body: some View {
         NavigationStack {
             List {
+                let kept = matches(Self.groups.flatMap(\.1)).filter { favourites.contains($0.object) }
+                if !kept.isEmpty {
+                    Section("Favourites") { ForEach(kept) { row($0) } }
+                }
                 ForEach(Self.groups, id: \.0) { title, kinds in
                     let items = matches(kinds)
                     if !items.isEmpty {
@@ -26,7 +31,7 @@ struct FindView: View {
                 }
                 if search.isEmpty {
                     Section("About") {
-                        Text("The sky is worked out on this phone. Only your rough location is sent, to check for cloud. There are no accounts and no tracking.")
+                        Text("The sky is worked out on this phone. Only your rough location is sent, to check for cloud. Favourites are kept on this phone and in your own iCloud. There are no accounts and no tracking.")
                             .font(.footnote).foregroundStyle(.secondary)
                         NavigationLink("Star data and licence") { LicenceView() }
                     }
@@ -75,15 +80,18 @@ struct FindView: View {
         return found.filter(\.isUp) + found.filter { !$0.isUp }
     }
 
-    @ViewBuilder private func row(_ placed: PlacedObject) -> some View {
-        if placed.isUp {
-            Button {
-                choose(placed.object)
-                dismiss()
-            } label: { rowContent(placed) }
-            .buttonStyle(.plain)
-        } else {
-            rowContent(placed).accessibilityElement(children: .combine)
+    private func row(_ placed: PlacedObject) -> some View {
+        HStack(spacing: 4) {
+            if placed.isUp {
+                Button {
+                    choose(placed.object)
+                    dismiss()
+                } label: { rowContent(placed) }
+                .buttonStyle(.plain)
+            } else {
+                rowContent(placed).accessibilityElement(children: .combine)
+            }
+            FavouriteButton(object: placed.object, favourites: favourites)
         }
     }
 
@@ -94,10 +102,6 @@ struct FindView: View {
                 Text(status(placed)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            if placed.isUp {
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary).accessibilityHidden(true)
-            }
         }
         .frame(minHeight: 44)
         .contentShape(.rect)

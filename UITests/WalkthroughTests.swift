@@ -50,6 +50,37 @@ final class WalkthroughTests: XCTestCase {
         XCTAssert(app.buttons["Look up"].waitForExistence(timeout: 5))
     }
 
+    /// A favourite shows first in Find, is still there after a restart, and can be removed.
+    func testFavourites() {
+        app.launchArguments = ["-clearFavourites"]
+        app.launch()
+        openFind(asksFirst: true)
+        XCTAssertFalse(app.staticTexts["Favourites"].exists)
+        app.buttons["Add The Moon to favourites"].firstMatch.tap()
+        let remove = app.buttons["Remove The Moon from favourites"].firstMatch
+        XCTAssert(remove.waitForExistence(timeout: 5))
+        sleep(1); keep("19 Find, favourite")
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        openFind(asksFirst: false)
+        XCTAssert(remove.waitForExistence(timeout: 5))
+        remove.tap()
+        XCTAssert(app.buttons["Add The Moon to favourites"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(remove.exists)
+    }
+
+    private func openFind(asksFirst: Bool) {
+        app.buttons["Look up"].tap()
+        if asksFirst { answerAlerts(allow: true) }
+        let find = app.buttons["Find"]
+        XCTAssert(find.waitForExistence(timeout: 10))
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: find)], timeout: 30)
+        find.tap()
+        XCTAssert(app.navigationBars["Find"].waitForExistence(timeout: 10))
+    }
+
     func testWaitingForLocation() {
         app.launchArguments.append("-neverLocate")
         app.launch()

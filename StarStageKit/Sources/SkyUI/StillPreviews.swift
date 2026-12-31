@@ -13,6 +13,11 @@ import SwiftUI
             .dynamicTypeSize(.accessibility3), CGSize(width: 375, height: 667))))
         views.append(("sky", phone(sky { _ in })))
         views.append(("sky-guide", phone(sky { m in m.target = m.catalogue.objects.first { $0.id == "saturn" } })))
+        views.append(("sky-favourite", phone(sky { m in
+            let saturn = m.catalogue.objects.first { $0.id == "saturn" }!
+            m.target = saturn
+            m.favourites.toggle(saturn)
+        })))
         views.append(("sky-align", phone(sky { $0.isAligning = true })))
         views.append(("sky-no-location", phone(sky { $0.locationAccess = .denied })))
         let small = CGSize(width: 375, height: 667)
@@ -32,7 +37,7 @@ import SwiftUI
     }
 
     private static func sky(_ change: (SkyModel) -> Void) -> some View {
-        let model = SkyModel()
+        let model = SkyModel(favourites: Favourites())
         model.observer = Observer(latitude: -31.28, longitude: 149.07)
         model.refresh(at: Date(timeIntervalSince1970: 1_798_372_800))   // 27 December 2026, 12:00 UTC
         model.attitude = Camera.attitude(lookingAt: Horizontal(azimuth: 45, altitude: 40))

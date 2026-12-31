@@ -12,7 +12,7 @@ final class StoreScreenshots: XCTestCase {
         app.resetAuthorizationStatus(for: .location)
         app.resetAuthorizationStatus(for: .camera)
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -33.8599, longitude: 151.2046))
-        app.launchArguments = ["-AppleLanguages", "(en-AU)", "-AppleLocale", "en_AU", "-skyTime", "1800009660"]
+        app.launchArguments = ["-AppleLanguages", "(en-AU)", "-AppleLocale", "en_AU", "-skyTime", "1800009660", "-clearFavourites"]
     }
 
     func testOrion() {
@@ -30,6 +30,8 @@ final class StoreScreenshots: XCTestCase {
         open(looking: "24,50")
         app.buttons["Find"].tap()
         XCTAssert(app.navigationBars["Find"].waitForExistence(timeout: 10))
+        // The Moon joins the list first, so Saturn's own row stays on screen below it.
+        for name in ["The Moon", "Saturn"] { app.buttons["Add \(name) to favourites"].firstMatch.tap() }
         sleep(2); keep("3 Find")
     }
 

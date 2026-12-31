@@ -9,7 +9,7 @@ struct StarStageApp: App {
 }
 
 struct RootView: View {
-    @State private var model = SkyModel()
+    @State private var model = SkyModel(favourites: Favourites(phone: .standard, cloud: .default))
     @State private var sensors = Sensors()
     @State private var camera = CameraFeed()
     @State private var isLooking = false

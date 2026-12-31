@@ -30,8 +30,10 @@ public final class SkyModel {
     var clouds: [Clouds.Hour] = []
 
     let catalogue: Catalogue
+    let favourites: Favourites
 
-    public init() {
+    public init(favourites: Favourites) {
+        self.favourites = favourites
         do { catalogue = try Catalogue.bundled() } catch {
             preconditionFailure("The sky data that ships inside the app can't be read: \(error)")
         }
@@ -98,10 +100,13 @@ struct Reading: Equatable {
     var title: String
     var detail: String
     var found = false
+    /// What the title names, if it can be a favourite.
+    var object: SkyObject?
 
     @MainActor init(model: SkyModel, camera: Camera, sky: Sky) {
         if let target = model.target, let placed = sky.object(id: target.id) {
             title = target.name
+            object = target
             let away = angularSeparation(placed.direction, camera.centre)
             if !placed.isUp {
                 let rise = model.targetRise.map { " Rises at \($0.formatted(date: .omitted, time: .shortened))." }
@@ -117,6 +122,7 @@ struct Reading: Equatable {
             detail = "You’re pointing at the ground."
         } else if let near = sky.nearest(to: camera.centre, within: 6) {
             title = near.object.name
+            object = near.object.canBeFavourite ? near.object : nil
             detail = near.object.kind == .moon
                 ? "\(Int((sky.moonIllumination * 100).rounded()))% lit, \(near.position.words)"
                 : near.object.detail
