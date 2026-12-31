@@ -14,6 +14,6 @@ let package = Package(
         .target(name: "SkyUI", dependencies: ["SkyCore"]),
         // Draws the screens to PNG files on the Mac, for checking looks without a phone.
         .executableTarget(name: "RenderPreviews", dependencies: ["SkyUI", "SkyCore"]),
-        .testTarget(name: "SkyCoreTests", dependencies: ["SkyCore"]),
+        .testTarget(name: "SkyCoreTests", dependencies: ["SkyCore", "SkyUI"]),
     ]
 )

@@ -12,24 +12,24 @@ public final class Favourites {
     @ObservationIgnored private let cloud: NSUbiquitousKeyValueStore?
     private static let key = "favourites"
 
-    /// Kept only in memory, for drawing previews.
-    init() { phone = nil; cloud = nil }
-
-    public init(phone: UserDefaults, cloud: NSUbiquitousKeyValueStore) {
+    /// With neither, favourites last only as long as this object, which suits previews.
+    public init(phone: UserDefaults? = nil, cloud: NSUbiquitousKeyValueStore? = nil) {
         self.phone = phone
         self.cloud = cloud
         #if DEBUG
         // Gives each walk-through the same start.
         if ProcessInfo.processInfo.arguments.contains("-clearFavourites") {
-            phone.removeObject(forKey: Self.key)
-            cloud.removeObject(forKey: Self.key)
+            phone?.removeObject(forKey: Self.key)
+            cloud?.removeObject(forKey: Self.key)
         }
         #endif
-        NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
-                                               object: cloud, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.sync() }
+        if let cloud {
+            NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+                                                   object: cloud, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.sync() }
+            }
+            cloud.synchronize()
         }
-        cloud.synchronize()
         sync()
     }
 

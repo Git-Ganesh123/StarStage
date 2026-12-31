@@ -3,13 +3,17 @@ import SwiftUI
 
 @main
 struct StarStageApp: App {
+    // Made here, once: a view can be made many times, and each would read the star data and favourites again.
+    @State private var model = SkyModel(favourites: Favourites(phone: .standard, cloud: .default))
+
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup { RootView(model: model) }
     }
 }
 
 struct RootView: View {
-    @State private var model = SkyModel(favourites: Favourites(phone: .standard, cloud: .default))
+    let model: SkyModel
+
     @State private var sensors = Sensors()
     @State private var camera = CameraFeed()
     @State private var isLooking = false

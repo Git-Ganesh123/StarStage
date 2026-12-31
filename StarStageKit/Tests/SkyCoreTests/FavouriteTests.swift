@@ -1,8 +1,9 @@
 import Foundation
 import Testing
 @testable import SkyCore
+@testable import SkyUI
 
-@Suite struct Favourites {
+@Suite struct FavouriteTests {
     let catalogue = try! Catalogue.bundled()
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -30,6 +31,18 @@ import Testing
         #expect(one.joined(with: two) == two.joined(with: one))
         #expect(!one.joined(with: two).contains(orion))
         #expect(one.joined(with: two).contains(sirius))
+    }
+
+    @Test("saved on the phone, and still there next time") @MainActor func savedOnThePhone() throws {
+        let orion = try object("Orion")
+        let phone = try #require(UserDefaults(suiteName: "FavouriteTests"))
+        phone.removePersistentDomain(forName: "FavouriteTests")
+        defer { phone.removePersistentDomain(forName: "FavouriteTests") }
+        Favourites(phone: phone).toggle(orion)
+        let next = Favourites(phone: phone)
+        #expect(next.contains(orion))
+        next.toggle(orion)
+        #expect(!Favourites(phone: phone).contains(orion))
     }
 
     @Test("every named thing has its own key") func keysAreUnique() {
